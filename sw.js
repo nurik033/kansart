@@ -1,11 +1,12 @@
 // Kansart — sekin internetda ham tez ochilishi uchun kesh.
 // Sahifa keshdan darhol ochiladi, yangi versiya fonda yuklanadi.
-const CACHE = 'kansart-v1';
+const CACHE = 'kansart-v2';
+const CORE = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-icon.png'];
 const OK_HOSTS = [self.location.host, 'telegram.org', 'unpkg.com'];
 
-self.addEventListener('install', e => { self.skipWaiting(); });
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).catch(() => {})); });
 self.addEventListener('activate', e => { e.waitUntil((async () => {
-  for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
+  for (const k of await caches.keys()) if (k.startsWith('kansart-') && k !== CACHE) await caches.delete(k); // shu domendagi boshqa ilovalarga tegmaymiz
   await self.clients.claim();
 })()); });
 
