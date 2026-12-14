@@ -191,6 +191,19 @@ kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-b
 #receipt{font:13px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;background:var(--side);border:1px dashed var(--line);border-radius:10px;padding:12px;text-align:left;margin:12px 0}
 @media print{body *{visibility:hidden}#receipt,#receipt *{visibility:visible}#receipt{position:absolute;left:0;top:0;width:80mm;border:0}}
 [hidden]{display:none!important}
+/* son oynasi */
+#qtm .qp{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+#qtm .qn{display:grid;grid-template-columns:64px 1fr 64px;gap:8px;margin-top:10px}
+#qtm .qn button{font-size:28px;font-weight:700}
+#qtIn{font-size:34px;font-weight:800;text-align:center;height:64px}
+#qtm .quick{grid-template-columns:repeat(5,minmax(0,1fr))}
+#qtSum{font-size:20px;font-weight:800;color:var(--pri);text-align:right;margin-top:10px}
+/* nasiya xabar tugmalari */
+.msgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.msgs .b{min-height:36px;padding:6px 12px;font-size:14px}
+.msgs .sms{background:#ffb020;border-color:#ffb020;color:#1b1300}
+.msgs .wa{background:#25d366;border-color:#25d366;color:#fff}
+.msgs .tgm{background:#229ed9;border-color:#229ed9;color:#fff}
 /* orqa fon */
 #bgl{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat;pointer-events:none}
 #bgl::after{content:"";position:absolute;inset:0;background:light-dark(rgba(243,245,249,.28),rgba(8,12,20,.55))}
@@ -454,6 +467,7 @@ main>section:not([hidden]){animation:vin .35s cubic-bezier(.2,.8,.2,1)}
       <div class="card form"><h2>Shu qurilma</h2>
         <label for="dTheme">Ko'rinish</label><select id="dTheme"><option value="auto">Avtomatik</option><option value="light">Yorug'</option><option value="dark">Qorong'i</option></select>
         <label class="sw"><input type="checkbox" id="dSound"> Skanerlashda ovoz chiqsin</label>
+        <label class="sw"><input type="checkbox" id="dAskQty"> Skanerlanganda sonini so'rasin</label>
         <label>Orqa fon</label>
         <div class="bgs" id="bgPick"></div>
         <div class="row" style="flex-wrap:wrap;margin-top:6px"><label class="b" style="cursor:pointer;margin:0">Rasm yuklash…<input type="file" id="bgFile" accept="image/*" hidden></label><span class="mute" style="font-size:13px">O'zingizning rasmingizni fon qilib qo'ying</span></div>
@@ -569,6 +583,15 @@ main>section:not([hidden]){animation:vin .35s cubic-bezier(.2,.8,.2,1)}
 </div></div>
 
 <!-- Chegirma -->
+<div class="modal" id="qtm"><div class="card form" style="max-width:420px">
+  <div class="qp"><h2 id="qtName" style="margin:0"></h2><span class="mute" id="qtLeft"></span></div>
+  <div class="mute" id="qtPrice"></div>
+  <label for="qtIn">Nechta sotiladi?</label>
+  <div class="qn"><button class="b" id="qtMinus" type="button">−</button><input id="qtIn" inputmode="numeric" autocomplete="off"><button class="b" id="qtPlus" type="button">+</button></div>
+  <div class="quick" id="qtQuick"><button class="b" data-n="1">1</button><button class="b" data-n="2">2</button><button class="b" data-n="5">5</button><button class="b" data-n="10">10</button><button class="b" data-n="20">20</button></div>
+  <div id="qtSum"></div>
+  <div class="row" style="margin-top:14px"><button class="b" id="qtCancel">Bekor</button><span style="flex:1"></span><button class="b g" id="qtOk">Savatga qo'shish</button></div>
+</div></div>
 <div class="modal" id="discm"><div class="card form">
   <h2>Chegirma</h2>
   <div class="seg" id="discType"><button data-t="sum" class="on">So'm</button><button data-t="pct">Foiz %</button></div>
@@ -747,7 +770,7 @@ try{const x=JSON.parse(localStorage.getItem(CKEY));if(x&&x.products){D={...empty
   if(apiMode){ME=x.me||null;USERS=x.users||[];SINCE=x.since||0}delete D.me;delete D.users;delete D.since}}catch(e){}
 if(apiMode)try{TOKEN=localStorage.getItem(TKEY)||''}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(CKEY,JSON.stringify(apiMode?{...D,me:ME,users:USERS,since:SINCE}:D))}catch(e){}};
-let DEV={theme:'auto',sound:true};try{DEV={...DEV,...JSON.parse(localStorage.getItem(DEVKEY))}}catch(e){}
+let DEV={theme:'auto',sound:true,askQty:true};try{DEV={...DEV,...JSON.parse(localStorage.getItem(DEVKEY))}}catch(e){}
 const saveDev=()=>{try{localStorage.setItem(DEVKEY,JSON.stringify(DEV))}catch(e){}};
 function applyTheme(){const t=DEV.theme==='auto'?(TG?TG.colorScheme:''):DEV.theme;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
 applyTheme();
@@ -816,7 +839,7 @@ const byName=()=>apiMode&&ME?ME.name:'';
 /* server bilan aloqa */
 async function api(path,body){
   const h={};if(body)h['Content-Type']='application/json';if(TOKEN)h.Authorization='Bearer '+TOKEN;if(tgInit)h['X-Tg-Init']=tgInit;
-  let r;try{r=await fetch(API+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store'})}
+  let r;try{r=await fetch(API+path,{method:body?'POST':'GET',headers:h,body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(25000):undefined})}
   catch(e){online=false;setSync();throw Object.assign(new Error("Internet yo'q"),{net:1})}
   online=true;const j=await r.json().catch(()=>({}));
   if(r.status===401&&!/^\/(login|setup)$/.test(path)){needLogin(j.error);throw Object.assign(new Error('auth'),{auth:1})}
@@ -975,6 +998,24 @@ function renderCart(){
 function addToCart(id){const p=prod(id);if(!p)return;const c=cart.find(x=>x.id===id);
   if(!D.settings.allowNeg&&(c?.qty||0)>=p.qty){toast('Omborda yetarli emas');return}
   if(c)c.qty++;else cart.push({id,qty:1});sel=id;renderPOS();}
+function addQty(id,n){const p=prod(id);if(!p||!(n>0))return;const c=cart.find(x=>x.id===id),have=c?.qty||0;
+  if(!D.settings.allowNeg&&have+n>p.qty){const can=Math.max(0,p.qty-have);if(!can){toast('Omborda yetarli emas');return}toast('Omborda faqat '+p.qty+' dona bor');n=can}
+  if(c)c.qty+=n;else cart.push({id,qty:n});sel=id;renderPOS()}
+let qtId=null;
+function askQty(p){if(DEV.askQty===false){addToCart(p.id);toast(p.name+" qo'shildi");return}
+  qtId=p.id;const inC=cart.find(x=>x.id===p.id)?.qty||0;$('qtName').textContent=p.name;
+  $('qtLeft').textContent='Omborda: '+(p.qty-inC)+' dona'+(inC?' (savatda '+inC+')':'');$('qtPrice').textContent='Narxi: '+fmt(p.sell);
+  $('qtIn').value='1';qtSum();$('qtm').classList.add('on');setTimeout(()=>{$('qtIn').focus();$('qtIn').select()},30)}
+function qtSum(){const p=prod(qtId),n=Math.max(0,Math.floor(+$('qtIn').value)||0);$('qtSum').textContent=p?n+' × '+fmt(p.sell)+' = '+fmt(n*p.sell):''}
+function qtDone(ok){const n=Math.floor(+$('qtIn').value)||0;$('qtm').classList.remove('on');if(ok&&qtId&&n>0){addQty(qtId,n);beep()}qtId=null;
+  if(view==='pos'&&matchMedia('(pointer:fine)').matches)$('q').focus()}
+$('qtIn').oninput=qtSum;
+$('qtIn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();qtDone(true)}else if(e.key==='Escape'){e.stopPropagation();qtDone(false)}
+  else if(e.key==='ArrowUp'||e.key==='+'){e.preventDefault();$('qtIn').value=(+$('qtIn').value||0)+1;qtSum()}else if(e.key==='ArrowDown'||e.key==='-'){e.preventDefault();$('qtIn').value=Math.max(1,(+$('qtIn').value||0)-1);qtSum()}};
+$('qtPlus').onclick=()=>{$('qtIn').value=(+$('qtIn').value||0)+1;qtSum()};
+$('qtMinus').onclick=()=>{$('qtIn').value=Math.max(1,(+$('qtIn').value||0)-1);qtSum()};
+$('qtQuick').onclick=e=>{const b=e.target.closest('button');if(b){$('qtIn').value=b.dataset.n;qtSum();$('qtIn').focus()}};
+$('qtOk').onclick=()=>qtDone(true);$('qtCancel').onclick=()=>qtDone(false);
 function changeQty(id,d){const c=cart.find(x=>x.id===id);if(!c)return;
   if(d>0&&!D.settings.allowNeg&&c.qty>=prod(id).qty){toast('Omborda yetarli emas');return}
   c.qty+=d;if(c.qty<=0){cart=cart.filter(x=>x!==c);if(sel===id)sel=cart.at(-1)?.id||null}renderPOS();}
@@ -993,7 +1034,7 @@ $('cats').onclick=e=>{const b=e.target.closest('.chip');if(b){cat=b.dataset.c;re
 $('q').oninput=renderPOS;
 $('q').onkeydown=e=>{if(e.key!=='Enter')return;e.preventDefault();const q=$('q').value.trim();if(!q){if(cart.length)openPay();return}
   const p=byCode(q)||(()=>{const l=D.products.filter(p=>p.name.toLowerCase().includes(q.toLowerCase()));return l.length===1?l[0]:null})();
-  if(p){beep();addToCart(p.id);$('q').value='';renderPOS()}else if(/^\d{6,}$/.test(q)){$('q').value='';renderPOS();scanTarget='pos';onCode(q)}else toast('Aniq tovar topilmadi');};
+  if(p){beep();$('q').value='';renderPOS();if(byCode(q))askQty(p);else addToCart(p.id)}else if(/^\d{6,}$/.test(q)){$('q').value='';renderPOS();scanTarget='pos';onCode(q)}else toast('Aniq tovar topilmadi');};
 $('lines').onclick=e=>{const l=e.target.closest('.line');if(!l)return;const id=l.dataset.id,a=e.target.closest('button')?.dataset.a;
   if(a==='+')changeQty(id,1);else if(a==='-')changeQty(id,-1);else if(a==='x')changeQty(id,-1e9);else if(e.target.tagName!=='INPUT'){sel=id;renderCart()}};
 $('lines').onchange=e=>{const i=e.target;if(i.dataset.a!=='set')return;const id=i.closest('.line').dataset.id,c=cart.find(x=>x.id===id);
@@ -1098,7 +1139,7 @@ function onCode(code){code=String(code).trim();if(!code)return;beep();
   if(scanTarget==='form2'){addCode(code);return}
   const p=byCode(code);
   if(scanTarget==='kirim'){if(p){kAdd(p);toast(p.name+" qo'shildi")}else ask(`"${code}" shtrix-kodli tovar yo'q. Yangi tovar yaratilsinmi?`).then(y=>{if(y){openPM();kirimNew=true;$('fCode').value=code}});return}
-  if(p){if(view!=='pos')location.hash='pos';addToCart(p.id);toast(p.name+" qo'shildi");return}
+  if(p){if(view!=='pos')location.hash='pos';askQty(p);return}
   ask(`"${code}" shtrix-kodli tovar topilmadi. Yangi tovar sifatida qo'shilsinmi?`).then(y=>{if(y){openPM();$('fCode').value=code}})}
 async function decodeImage(file){
   if('BarcodeDetector' in window){try{const r=await new BarcodeDetector().detect(await createImageBitmap(file));if(r[0])return r[0].rawValue}catch(e){}}
@@ -1147,6 +1188,22 @@ let qTab='nasiya';
 $('qTab').onclick=e=>{const b=e.target.closest('button');if(!b)return;qTab=b.dataset.t;document.querySelectorAll('#qTab button').forEach(x=>x.classList.toggle('on',x===b));renderQarz()};
 $('qq').oninput=()=>renderQarz();
 const stat=(k,v,cls='')=>`<div class="card kpi"><div class="k">${k}</div><div class="v ${cls}" style="font-size:22px">${v}</div></div>`;
+function msgBtns(t,k,ph){return `<div class="msgs"><span class="mute" style="align-self:center;font-size:13px">Eslatma yuborish:</span>
+  <button class="b sms" data-ms="sms" data-mt="${t}" data-mk="${esc(k)}">SMS</button><button class="b wa" data-ms="wa" data-mt="${t}" data-mk="${esc(k)}">WhatsApp</button><button class="b tgm" data-ms="tg" data-mt="${t}" data-mk="${esc(k)}">Telegram</button>${ph?'':'<span class="mute" style="align-self:center;font-size:12px">(telefon yozilmagan)</span>'}</div>`}
+const intlPhone=ph=>{let d=String(ph||'').replace(/\D/g,'');if(d.length===9)d='998'+d;else if(d.length===10&&d[0]==='0')d='998'+d.slice(1);return d};
+function remindText(t,k){const S=D.settings,tail=`\n\nHurmat bilan, ${S.name}${S.phone?' ('+S.phone+')':''}`;
+  if(t==='d'){const c=customers().find(x=>x.key===k);if(!c)return null;const due=c.sales.map(s=>s.due).filter(Boolean).sort()[0];
+    return {phone:c.phone,text:`Assalomu alaykum, ${c.name}!\n${S.name} do'konidan ${fmt(c.debt)} qarzingiz bor${due?' (muddati: '+dfmt(due)+')':''}.\nIltimos, imkon bo'lganda to'lab qo'ying.`+tail}}
+  const r=resById(k);if(!r)return null;
+  return {phone:r.phone,text:`Assalomu alaykum, ${r.name}!\n${S.name} do'konida siz uchun bron qilingan tovarlar tayyor (bron №${r.no}): ${r.items.map(i=>i.name+' ×'+i.qty).join(', ')}.\nQolgan summa: ${fmt(r.total-(r.prepaid||0))}${r.due?', olib ketish muddati: '+dfmt(r.due):''}.`+tail}}
+function openExt(url){try{if(TG&&/^https:\/\/t\.me\//.test(url)&&TG.openTelegramLink)return TG.openTelegramLink(url);if(TG&&/^https?:/.test(url)&&TG.openLink)return TG.openLink(url)}catch(e){}
+  const a=document.createElement('a');a.href=url;a.target=/^https?:/.test(url)?'_blank':'_self';a.rel='noopener';document.body.appendChild(a);a.click();a.remove()}
+async function sendRemind(ch,t,k){const m=remindText(t,k);if(!m)return;const d=intlPhone(m.phone);
+  if(ch==='sms'){if(!d){toast('Mijoz telefoni yozilmagan');return}openExt('sms:+'+d+'?&body='+encodeURIComponent(m.text));return}
+  if(ch==='wa'){openExt('https://wa.me/'+(d||'')+'?text='+encodeURIComponent(m.text));return}
+  try{await navigator.clipboard.writeText(m.text)}catch(e){}
+  if(d){toast("Matn nusxalandi — Telegram chatiga joylang (Paste)");openExt('https://t.me/+'+d)}
+  else openExt('https://t.me/share/url?url='+encodeURIComponent(' ')+'&text='+encodeURIComponent(m.text))}
 function renderQarz(){
   const q=$('qq').value.trim().toLowerCase(),hit=(n,ph)=>!q||(n||'').toLowerCase().includes(q)||(ph||'').replace(/\D/g,'').includes(q.replace(/\D/g,'')||'§');
   if(qTab==='nasiya'){
@@ -1155,6 +1212,7 @@ function renderQarz(){
     const L=C.filter(c=>hit(c.name,c.phone));
     $('qList').innerHTML=L.map(c=>`<div class="card cust"><div class="hd"><div><b style="font-size:17px">${esc(c.name)}</b> ${c.over?'<span class="tag red">Muddati o\'tgan</span>':''}<div class="mute">${esc(c.phone||'Telefon yozilmagan')}</div></div>
       <span class="amt">${fmt(c.debt)}</span><button class="b g" data-pay="${esc(c.key)}">To'lov qabul qilish</button></div>
+      ${msgBtns('d',c.key,c.phone)}
       <div class="scroll" style="margin-top:10px"><table class="stack"><thead><tr><th>Chek</th><th>Sana</th><th>Tovarlar</th><th class="num">Summa</th><th class="num">To'langan</th><th class="num">Qoldi</th><th>Muddat</th></tr></thead><tbody>
       ${c.sales.sort((a,b)=>a.t-b.t).map(s=>`<tr><td>№${s.no}</td><td>${new Date(s.t).toLocaleDateString('ru-RU')}</td><td>${s.items.map(i=>esc(i.name)+' ×'+i.qty).join(', ')}</td><td class="num">${fmt(s.total)}</td><td class="num">${fmt(paidOf(s))}</td><td class="num"><b>${fmt(remain(s))}</b></td><td>${s.due?`<span class="${overdue(s)?'zero':''}">${dfmt(s.due)}</span>`:'—'}</td></tr>`).join('')}
       </tbody></table></div>
@@ -1170,6 +1228,7 @@ function renderQarz(){
       <span class="amt">${fmt(r.total-(r.prepaid||0))}</span></div>
       <div style="margin-top:8px">${r.items.map(i=>esc(i.name)+' ×'+i.qty).join(', ')}</div>
       <div class="mute" style="font-size:13px;margin-top:4px">Jami ${fmt(r.total)} · oldindan ${fmt(r.prepaid||0)} · qoldi ${fmt(r.total-(r.prepaid||0))}${r.note?' · '+esc(r.note):''}</div>
+      ${msgBtns('r',r.id,r.phone)}
       <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="b g" data-bs="${esc(r.id)}">Sotish</button><button class="b" data-bp="${esc(r.id)}">Chek</button><span style="flex:1"></span><button class="b r" data-bx="${esc(r.id)}">Bronni bekor qilish</button></div></div>`}).join('')
       ||`<div class="card mute">${q?'Topilmadi':"Faol bron yo'q. Kassada tovarlarni tanlab, «Bron» tugmasini bosing."}</div>`)
       +(old.length?`<div class="card" style="margin-top:4px"><h2>Yakunlangan va bekor qilingan</h2><div class="scroll"><table class="stack"><thead><tr><th>Bron</th><th>Mijoz</th><th>Sana</th><th class="num">Summa</th><th>Holat</th></tr></thead><tbody>${old.map(r=>`<tr><td>№${r.no}</td><td>${esc(r.name)}</td><td>${new Date(r.t).toLocaleDateString('ru-RU')}</td><td class="num">${fmt(r.total)}</td><td>${r.status==='done'?'<span class="tag gr">Sotildi'+(r.saleNo?' · chek №'+r.saleNo:'')+'</span>':'<span class="tag red">Bekor qilingan</span>'}</td></tr>`).join('')}</tbody></table></div></div>`:'');
@@ -1181,6 +1240,7 @@ let dpKey=null,dpM='naqd';
 const setDpM=m=>{dpM=m;document.querySelectorAll('#dpMethod button').forEach(b=>b.classList.toggle('on',b.dataset.p===m))};
 $('dpMethod').onclick=e=>{const b=e.target.closest('button');if(b)setDpM(b.dataset.p)};
 $('qList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ms){sendRemind(b.dataset.ms,b.dataset.mt,b.dataset.mk);return}
   if(b.dataset.pay){const c=customers().find(x=>x.key===b.dataset.pay);if(!c)return;dpKey=c.key;setDpM('naqd');
     $('dpInfo').innerHTML=`<b>${esc(c.name)}</b><div class="mute">Jami qarz: ${fmt(c.debt)}</div>`;$('dpAmt').value='';
     $('dpQuick').innerHTML=[c.debt,...[50000,100000,200000].filter(v=>v<c.debt)].slice(0,4).map((v,i)=>`<button class="b" data-v="${v}">${i?nf(v):"To'liq: "+nf(v)}</button>`).join('');
@@ -1402,7 +1462,7 @@ function fillSet(){const x=D.settings;$('sName').value=x.name;$('sAddr').value=x
   $('sLow').value=x.low;$('sNasDays').value=x.nasDays;$('sBronDays').value=x.bronDays;$('sAllowNeg').checked=!!x.allowNeg;
   $('sRepOn').checked=!!x.reportOn;$('sRepTime').value=x.reportTime||'21:00';$('sNotSale').checked=!!x.notifySale;$('sNotLow').checked=!!x.notifyLow;
   document.querySelectorAll('[data-rep]').forEach(c=>c.checked=x.rep[c.dataset.rep]!==false);
-  $('dTheme').value=DEV.theme;$('dSound').checked=DEV.sound!==false;renderBgPick()}
+  $('dTheme').value=DEV.theme;$('dSound').checked=DEV.sound!==false;$('dAskQty').checked=DEV.askQty!==false;renderBgPick()}
 function renderAcct(){const linked=!!(ME&&ME.tg);
   if(!apiMode){$('tgState').innerHTML=`Telegram bot (@Kansart_bot) va har kungi hisobot onlayn versiyada ishlaydi: <a href="https://nurik033.github.io/kansart/" target="_blank" rel="noopener">nurik033.github.io/kansart</a>`;$('tgBox').hidden=true;$('usersCard').hidden=true}
   else{$('tgBox').hidden=false;$('usersCard').hidden=false;
@@ -1422,6 +1482,7 @@ $('sSave').onclick=()=>{const n=(id,d)=>{const v=Math.floor(+$(id).value);return
   putSet();toast('Sozlamalar saqlandi ✓')};
 $('dTheme').onchange=()=>{DEV.theme=$('dTheme').value;saveDev();applyTheme()};
 $('dSound').onchange=()=>{DEV.sound=$('dSound').checked;saveDev();beep()};
+$('dAskQty').onchange=()=>{DEV.askQty=$('dAskQty').checked;saveDev()};
 $('bgPick').onclick=e=>{const b=e.target.closest('button');if(!b)return;DEV.bg=b.dataset.k;saveDev();applyBg();renderBgPick()};
 $('bgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const img=await createImageBitmap(f),k=Math.min(1,1920/Math.max(img.width,img.height)),c=document.createElement('canvas');
@@ -1474,6 +1535,11 @@ $('wipe').onclick=async()=>{if(await ask("Barcha tovarlar, sotuvlar, kirim va xa
 const render={home:renderHome,tovar:renderTovar,kirim:renderKirim,tarix:renderTarix,qarz:renderQarz,hisobot:renderHisobot,sozlama:renderSozlama};
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='am'&&m.id!=='paym')m.classList.remove('on')}));
 
+/* ===== tez yuklash: service worker (sekin internet uchun) ===== */
+if('serviceWorker' in navigator&&/github\.io$/.test(location.hostname)){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='updated'){const t=$('toast');toast("Yangi versiya tayyor — sahifani yangilang");}});
+}
 /* ===== ishga tushirish ===== */
 applyRole();
 if(apiMode){
@@ -1482,7 +1548,8 @@ if(apiMode){
     if(ME){authed=true;route()}else{route();$('login').hidden=false;$('lgTitle').textContent='Yuklanmoqda…';$('lgNameBox').hidden=true}
     run(async()=>{try{await pull()}catch(e){if(e.net&&!ME)showLogin();else if(e.http)showLogin()}await flush()});
   }else{route();showLogin()}
-  const tickSync=()=>{if(authed)run(async()=>{await flush();await pull()})};
+  let syncing=false;
+  const tickSync=()=>{if(authed&&!syncing){syncing=true;run(async()=>{try{await flush();await pull()}finally{syncing=false}})}};
   setInterval(()=>document.visibilityState==='visible'&&tickSync(),15000);
   addEventListener('online',tickSync);document.addEventListener('visibilitychange',()=>document.visibilityState==='visible'&&tickSync());
 }else{
