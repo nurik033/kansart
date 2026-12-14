@@ -196,6 +196,12 @@ kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-b
 #receipt{font:13px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;background:var(--side);border:1px dashed var(--line);border-radius:10px;padding:12px;text-align:left;margin:12px 0}
 @media print{body *{visibility:hidden}#receipt,#receipt *{visibility:visible}#receipt{position:absolute;left:0;top:0;width:80mm;border:0}}
 [hidden]{display:none!important}
+.ust{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.ust.on{background:light-dark(#dcf7e6,#0f3a22);color:light-dark(#0a7a3c,#5fe39a)}
+.ust.off{background:light-dark(#ffe1e1,#4a1616);color:light-dark(#c22,#ff8a8a)}
+tr.uoff td:first-child b{text-decoration:line-through;opacity:.6}
+.lgok{color:var(--ok);font-weight:700}.lgno{color:#e5484d;font-weight:700}
+#lgTbl td{font-size:14px;vertical-align:top}
 /* o'rnatish va yangilash */
 .instb{display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 14px;border-radius:12px;border:0;cursor:pointer;font-weight:700;color:#fff;background:linear-gradient(135deg,var(--pri2),var(--pri));box-shadow:0 6px 18px rgba(11,92,255,.4);animation:pulse 2.4s ease-in-out infinite}
 .instb svg.i{width:20px;height:20px}
@@ -478,6 +484,12 @@ main>section:not([hidden]){animation:vin .35s cubic-bezier(.2,.8,.2,1)}
         <div class="row" style="justify-content:space-between"><h2 style="margin:0">Xodimlar</h2><button class="b p" id="uAdd">+ Kassir qo'shish</button></div>
         <p class="mute" style="font-size:13px">Kassir faqat sotadi va nasiya/bron bilan ishlaydi. Kelish narxi, foyda, tovar tahriri va sozlamalarni ko'rmaydi.</p>
         <table><tbody id="uList"></tbody></table>
+      </div>
+      <div class="card adm" id="loginsCard">
+        <div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2 style="margin:0">Kim qachon kirdi</h2>
+          <div class="row"><select id="lgWho" style="min-height:38px"><option value="">Hamma</option></select><button class="b" id="lgRef">Yangilash</button></div></div>
+        <p class="mute" style="font-size:13px">Har bir kirish, noto'g'ri parol bilan urinish va o'chirilgan xodimning kirishga urinishi shu yerda ko'rinadi.</p>
+        <div class="scroll" style="max-height:420px;overflow:auto"><table class="stack" id="lgTbl"><thead><tr><th>Vaqt</th><th>Kim</th><th>Natija</th><th>Qurilma</th></tr></thead><tbody id="lgList"><tr><td colspan="4" class="mute">Yuklanmoqda…</td></tr></tbody></table></div>
       </div>
       <div class="card form"><h2>Shu qurilma</h2>
         <label for="dTheme">Ko'rinish</label><select id="dTheme"><option value="auto">Avtomatik</option><option value="light">Yorug'</option><option value="dark">Qorong'i</option></select>
@@ -1492,12 +1504,27 @@ function renderAcct(){const linked=!!(ME&&ME.tg);
   else{$('tgBox').hidden=false;$('usersCard').hidden=false;
     $('tgState').innerHTML=linked?"✅ Telegram ulangan. Hisobotlar <b>@Kansart_bot</b> ga keladi. Botga savol yozing: «bugun», «daftar», «qarzlar», «12.12» — javob beradi.":"Telegram hali ulanmagan. «Telegramni ulash»ni bosing — bot ochiladi, unda «Start»ni bosing.";
     $('tgLink').hidden=linked;$('tgUnlink').hidden=!linked;if(linked)$('tgOpen').hidden=true;
-    $('uList').innerHTML=USERS.map(u=>`<tr><td><b>${esc(u.name)}</b><div class="mute" style="font-size:13px">login: ${esc(u.login)} · ${u.role==='admin'?'egasi':'kassir'}${u.tg?' · Telegram ✓':''}${ME&&u.id===ME.id?' · siz':''}</div></td>
-      <td class="num"><button class="b" data-ue="${esc(u.id)}">Tahrirlash</button>${ME&&u.id!==ME.id?` <button class="b r" data-ud="${esc(u.id)}">O'chirish</button>`:''}</td></tr>`).join('')}
+    $('uList').innerHTML=USERS.map(u=>`<tr class="${u.off?'uoff':''}"><td><b>${esc(u.name)}</b> <span class="ust ${u.off?'off':'on'}">${u.off?"O'chirilgan":'Faol'}</span><div class="mute" style="font-size:13px">login: ${esc(u.login)} · ${u.role==='admin'?'egasi':'kassir'}${u.tg?' · Telegram ✓':''}${ME&&u.id===ME.id?' · siz':''}</div>
+      <div class="mute" style="font-size:13px">Oxirgi kirish: ${u.last?ago(u.last):"hali kirmagan"}</div></td>
+      <td class="num" style="white-space:nowrap"><button class="b" data-ue="${esc(u.id)}">Tahrirlash</button>${ME&&u.id!==ME.id?` <button class="b ${u.off?'g':''}" data-uo="${esc(u.id)}">${u.off?'Yoqish':"O'chirib qo'yish"}</button> <button class="b r" data-ud="${esc(u.id)}" title="Butunlay o'chirish">×</button>`:''}</td></tr>`).join('');
+    if(isAdmin()&&view==='sozlama')loadLogins()}
   $('meBox').innerHTML=apiMode&&ME?`Siz: <b>${esc(ME.name)}</b> (${ME.role==='admin'?'egasi':'kassir'})${linked?' · Telegram ulangan ✓':''}`:'';
   $('logout').hidden=!apiMode||!ME;$('tgLinkMe').hidden=!apiMode||!ME||isAdmin()||linked;if(linked)$('tgOpenMe').hidden=true;
   setSync()}
 function renderSozlama(){fillSet();renderAcct()}
+function ago(t){const m=Math.round((Date.now()-t)/60000);if(m<1)return 'hozirgina';if(m<60)return m+' daqiqa oldin';const h=Math.round(m/60);if(h<24)return h+' soat oldin';
+  return new Date(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
+let LOGINS=[],lgBusy=0;
+async function loadLogins(force){if(!apiMode||!isAdmin()||(!force&&Date.now()-lgBusy<20000))return;lgBusy=Date.now();
+  try{const j=await api('/logins');LOGINS=j.logins||[];if(j.users){USERS=j.users;}renderLogins()}catch(e){$('lgList').innerHTML=`<tr><td colspan="4" class="mute">${e.net?"Internet yo'q":esc(e.message)}</td></tr>`}}
+function renderLogins(){const sel=$('lgWho'),cur=sel.value,names=[...new Set(LOGINS.map(l=>l.name||l.login).filter(Boolean))];
+  sel.innerHTML='<option value="">Hamma</option>'+names.map(n=>`<option${n===cur?' selected':''}>${esc(n)}</option>`).join('');
+  const L=LOGINS.filter(l=>!cur||(l.name||l.login)===cur);
+  $('lgList').innerHTML=L.map(l=>`<tr><td>${new Date(l.at).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}<div class="mute" style="font-size:12px">${ago(l.at)}</div></td>
+    <td><b>${esc(l.name||'—')}</b><div class="mute" style="font-size:12px">${esc(l.login||'')}</div></td>
+    <td>${l.ok?'<span class="lgok">✓ Kirdi</span>':'<span class="lgno">✕ Kirolmadi</span>'}<div class="mute" style="font-size:12px">${esc(l.via||'')}</div></td>
+    <td>${esc(l.ua||'')}<div class="mute" style="font-size:12px">${esc(l.ip||'')}</div></td></tr>`).join('')||'<tr><td colspan="4" class="mute">Hali yozuv yo\'q</td></tr>'}
+$('lgRef').onclick=()=>loadLogins(true);$('lgWho').onchange=renderLogins;
 $('sSave').onclick=()=>{const n=(id,d)=>{const v=Math.floor(+$(id).value);return v>=1?v:d};
   D.settings=fixSet({...D.settings,name:$('sName').value.trim()||'Kansart',addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),footer:$('sFooter').value.trim(),
     low:Math.max(0,Math.floor(+$('sLow').value)||0),nasDays:n('sNasDays',7),bronDays:n('sBronDays',3),allowNeg:$('sAllowNeg').checked,
@@ -1534,9 +1561,11 @@ $('uAdd').onclick=()=>openUM();
 $('umCancel').onclick=()=>$('um').classList.remove('on');
 $('umOk').onclick=async()=>{try{const j=await api('/user',{id:uEdit||undefined,name:$('uName').value.trim(),login:$('uLogin').value.trim(),role:$('uRole').value,pass:$('uPass').value});
   USERS=j.users;if(ME)ME=USERS.find(u=>u.id===ME.id)||ME;saveLocal();$('um').classList.remove('on');renderAcct();toast('Saqlandi')}catch(e){toast(e.net?"Internet yo'q":e.message)}};
-$('uList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const u=USERS.find(x=>x.id===(b.dataset.ue||b.dataset.ud));if(!u)return;
+$('uList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const u=USERS.find(x=>x.id===(b.dataset.ue||b.dataset.ud||b.dataset.uo));if(!u)return;
   if(b.dataset.ue){openUM(u);return}
-  if(await ask(`"${u.name}" o'chirilsinmi? U endi kira olmaydi.`)){try{const j=await api('/user/del',{id:u.id});USERS=j.users;saveLocal();renderAcct()}catch(e){toast(e.net?"Internet yo'q":e.message)}}};
+  if(b.dataset.uo){const off=!u.off;if(off&&!await ask(`"${u.name}" o'chirib qo'yilsinmi? U tizimdan chiqariladi va qayta yoqmaguningizcha kira olmaydi.`))return;
+    try{const j=await api('/user/off',{id:u.id,off});USERS=j.users;saveLocal();renderAcct();toast(off?`${u.name} o'chirib qo'yildi`:`${u.name} qayta yoqildi`)}catch(e){toast(e.net?"Internet yo'q":e.message)}return}
+  if(await ask(`"${u.name}" butunlay o'chirilsinmi? Vaqtincha to'xtatish uchun «O'chirib qo'yish» tugmasidan foydalaning.`)){try{const j=await api('/user/del',{id:u.id});USERS=j.users;saveLocal();renderAcct()}catch(e){toast(e.net?"Internet yo'q":e.message)}}};
 
 /* zaxira */
 async function download(filename,text,type){
@@ -1560,7 +1589,7 @@ const render={home:renderHome,tovar:renderTovar,kirim:renderKirim,tarix:renderTa
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='am'&&m.id!=='paym')m.classList.remove('on')}));
 
 /* ===== ilova: o'rnatish va yangilash ===== */
-const APP_VER='2.1';
+const APP_VER='2.2';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let instEvt=null;
