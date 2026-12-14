@@ -191,6 +191,17 @@ kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-b
 #receipt{font:13px/1.4 ui-monospace,Menlo,monospace;white-space:pre-wrap;background:var(--side);border:1px dashed var(--line);border-radius:10px;padding:12px;text-align:left;margin:12px 0}
 @media print{body *{visibility:hidden}#receipt,#receipt *{visibility:visible}#receipt{position:absolute;left:0;top:0;width:80mm;border:0}}
 [hidden]{display:none!important}
+/* orqa fon */
+#bgl{position:fixed;inset:0;z-index:-1;background:center/cover no-repeat;pointer-events:none}
+#bgl::after{content:"";position:absolute;inset:0;background:light-dark(rgba(243,245,249,.28),rgba(8,12,20,.55))}
+body.hasbg{background:#0b1220}
+body.hasbg #pos{background:transparent}
+body.hasbg #pos .pleft{background:light-dark(rgba(255,255,255,.30),rgba(10,14,22,.45));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.bgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.bgs button{position:relative;aspect-ratio:16/10;border-radius:12px;border:2px solid var(--line);background:var(--soft) center/cover no-repeat;cursor:pointer;color:#fff;font-weight:700;font-size:12px;display:flex;align-items:flex-end;justify-content:center;padding:4px;text-shadow:0 1px 4px rgba(0,0,0,.7);transition:transform .15s,border-color .2s}
+.bgs button:hover{transform:translateY(-2px)}
+.bgs button.on{border-color:var(--pri);box-shadow:0 0 0 3px color-mix(in srgb,var(--pri) 30%,transparent)}
+.bgs button.none{color:var(--ink);text-shadow:none}
 .codes{display:flex;flex-wrap:wrap;gap:6px}.codes:not(:empty){margin-bottom:8px}
 .codes .cd{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 10px;border-radius:999px;background:var(--soft);color:var(--pri);font:13px ui-monospace,Menlo,monospace;animation:min .2s ease}
 .codes .cd button{border:0;background:none;color:inherit;cursor:pointer;font-size:16px;line-height:1;padding:0 6px}
@@ -443,6 +454,9 @@ main>section:not([hidden]){animation:vin .35s cubic-bezier(.2,.8,.2,1)}
       <div class="card form"><h2>Shu qurilma</h2>
         <label for="dTheme">Ko'rinish</label><select id="dTheme"><option value="auto">Avtomatik</option><option value="light">Yorug'</option><option value="dark">Qorong'i</option></select>
         <label class="sw"><input type="checkbox" id="dSound"> Skanerlashda ovoz chiqsin</label>
+        <label>Orqa fon</label>
+        <div class="bgs" id="bgPick"></div>
+        <div class="row" style="flex-wrap:wrap;margin-top:6px"><label class="b" style="cursor:pointer;margin:0">Rasm yuklash…<input type="file" id="bgFile" accept="image/*" hidden></label><span class="mute" style="font-size:13px">O'zingizning rasmingizni fon qilib qo'ying</span></div>
         <div id="meBox" class="mute" style="margin-top:14px"></div>
         <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="b" id="tgLinkMe" hidden>Telegramni ulash</button><a class="b g" id="tgOpenMe" target="_blank" rel="noopener" hidden>Botni ochish →</a><button class="b r" id="logout" hidden>Chiqish</button></div>
       </div>
@@ -737,6 +751,38 @@ let DEV={theme:'auto',sound:true};try{DEV={...DEV,...JSON.parse(localStorage.get
 const saveDev=()=>{try{localStorage.setItem(DEVKEY,JSON.stringify(DEV))}catch(e){}};
 function applyTheme(){const t=DEV.theme==='auto'?(TG?TG.colorScheme:''):DEV.theme;if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme}
 applyTheme();
+/* ---- orqa fon ---- */
+const BGKEY='kansart_bg';
+const svgUrl=s=>'url("data:image/svg+xml,'+encodeURIComponent(s)+'")';
+function landscape(c){return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+<defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.sky[0]}"/><stop offset=".6" stop-color="${c.sky[1]}"/><stop offset="1" stop-color="${c.sky[2]}"/></linearGradient>
+<radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="${c.sun}" stop-opacity=".9"/><stop offset="1" stop-color="${c.sun}" stop-opacity="0"/></radialGradient>
+<linearGradient id="w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c.water[0]}"/><stop offset="1" stop-color="${c.water[1]}"/></linearGradient></defs>
+<rect width="1600" height="1000" fill="url(#s)"/>${c.stars||''}
+<circle cx="${c.sx}" cy="${c.sy}" r="260" fill="url(#g)"/><circle cx="${c.sx}" cy="${c.sy}" r="62" fill="${c.sun}"/>
+<path d="M0 560 L170 400 L300 470 L470 300 L640 450 L760 380 L930 250 L1100 420 L1240 340 L1420 460 L1600 360 V700 H0Z" fill="${c.m[0]}"/>
+<path d="M470 300 L520 345 L500 340 L540 380 L430 350Z M930 250 L985 305 L960 300 L1000 345 L885 300Z" fill="#fff" opacity="${c.snow}"/>
+<path d="M0 620 L220 500 L380 570 L560 470 L760 590 L960 480 L1150 580 L1330 500 L1600 600 V760 H0Z" fill="${c.m[1]}"/>
+<rect y="700" width="1600" height="300" fill="url(#w)"/>
+<path d="M0 700 C260 650 420 690 640 672 C900 650 1100 700 1340 668 C1460 655 1540 665 1600 672 V720 H0Z" fill="${c.m[2]}"/>
+<path d="M0 860 C240 790 520 830 760 800 C1040 765 1300 840 1600 790 V1000 H0Z" fill="${c.m[3]}"/>
+<g fill="${c.tree}">${[60,120,170,1380,1440,1500,1550].map((x,i)=>{const h=110+(i%3)*45,y=850-(i%2)*25;return `<path d="M${x} ${y-h} L${x+34} ${y} H${x-34}Z M${x} ${y-h+40} L${x+42} ${y+20} H${x-42}Z"/>`}).join('')}</g>
+<path d="M0 940 C300 900 700 960 1000 920 C1250 890 1450 930 1600 910 V1000 H0Z" fill="${c.m[4]}"/></svg>`}
+const stars=()=>{let s='',r=7;const R=()=>(r=(r*9301+49297)%233280)/233280;for(let i=0;i<140;i++)s+=`<circle cx="${(R()*1600)|0}" cy="${(R()*560)|0}" r="${(R()*1.8+.4).toFixed(1)}" fill="#fff" opacity="${(R()*.7+.3).toFixed(2)}"/>`;return s};
+const BGS={
+  tabiat:{n:'Tabiat',svg:()=>landscape({sky:['#6fb6ff','#bfe3ff','#fff3d6'],sun:'#fff7c2',sx:1180,sy:230,m:['#7ea6c8','#5b8db0','#4f9a5f','#3d8550','#2c6b3e'],water:['#7fc4e8','#3f8fc0'],tree:'#1f5530',snow:.9})},
+  shom:{n:'Shom',svg:()=>landscape({sky:['#2b2a6b','#d9608a','#ffc27a'],sun:'#ffe2a1',sx:800,sy:560,m:['#7a4a86','#57376e','#3c2b55','#2c2044','#1c1530'],water:['#e9879a','#6b3f78'],tree:'#160f26',snow:.35})},
+  tun:{n:'Tun',svg:()=>landscape({sky:['#050b1f','#0e2150','#1c3b73'],sun:'#f4f1d0',sx:1250,sy:180,m:['#1d3158','#16264a','#11203d','#0c1830','#081022'],water:['#1c3768','#0a1630'],tree:'#050b18',snow:.5,stars:stars()})},
+  kuz:{n:'Kuz',svg:()=>landscape({sky:['#ffb36b','#ffd9a0','#fff1d8'],sun:'#fff3c4',sx:400,sy:260,m:['#c98a5e','#b0683f','#c4752b','#a3541f','#7a3a12'],water:['#f1b67d','#b8733f'],tree:'#5e2a0b',snow:.6})},
+  oddiy:{n:'Oddiy'}};
+function bgCss(k){if(k==='custom'){const d=localStorage.getItem(BGKEY);return d?`url("${d}")`:''}const b=BGS[k];return b&&b.svg?svgUrl(b.svg()):''}
+function applyBg(){let el=document.getElementById('bgl');if(!el){el=document.createElement('div');el.id='bgl';document.body.prepend(el)}
+  const css=bgCss(DEV.bg||'tabiat');el.style.backgroundImage=css;document.body.classList.toggle('hasbg',!!css)}
+function renderBgPick(){const cur=DEV.bg||'tabiat',box=document.getElementById('bgPick');if(!box)return;
+  const items=Object.entries(BGS).map(([k,b])=>`<button type="button" data-k="${k}" class="${k==='oddiy'?'none ':''}${k===cur?'on':''}" style="${b.svg?'background-image:'+svgUrl(b.svg()).replace(/"/g,"'"):''}">${b.n}</button>`);
+  if(localStorage.getItem(BGKEY))items.push(`<button type="button" data-k="custom" class="${cur==='custom'?'on':''}" style="background-image:url('${localStorage.getItem(BGKEY)}')">Mening rasmim</button>`);
+  box.innerHTML=items.join('')}
+applyBg();
 if(TG)try{TG.ready();TG.expand();TG.onEvent('themeChanged',applyTheme)}catch(e){}
 
 /* navbat (internet bo'lmasa ham ishlash uchun) */
@@ -1356,7 +1402,7 @@ function fillSet(){const x=D.settings;$('sName').value=x.name;$('sAddr').value=x
   $('sLow').value=x.low;$('sNasDays').value=x.nasDays;$('sBronDays').value=x.bronDays;$('sAllowNeg').checked=!!x.allowNeg;
   $('sRepOn').checked=!!x.reportOn;$('sRepTime').value=x.reportTime||'21:00';$('sNotSale').checked=!!x.notifySale;$('sNotLow').checked=!!x.notifyLow;
   document.querySelectorAll('[data-rep]').forEach(c=>c.checked=x.rep[c.dataset.rep]!==false);
-  $('dTheme').value=DEV.theme;$('dSound').checked=DEV.sound!==false}
+  $('dTheme').value=DEV.theme;$('dSound').checked=DEV.sound!==false;renderBgPick()}
 function renderAcct(){const linked=!!(ME&&ME.tg);
   if(!apiMode){$('tgState').innerHTML=`Telegram bot (@Kansart_bot) va har kungi hisobot onlayn versiyada ishlaydi: <a href="https://nurik033.github.io/kansart/" target="_blank" rel="noopener">nurik033.github.io/kansart</a>`;$('tgBox').hidden=true;$('usersCard').hidden=true}
   else{$('tgBox').hidden=false;$('usersCard').hidden=false;
@@ -1376,6 +1422,13 @@ $('sSave').onclick=()=>{const n=(id,d)=>{const v=Math.floor(+$(id).value);return
   putSet();toast('Sozlamalar saqlandi ✓')};
 $('dTheme').onchange=()=>{DEV.theme=$('dTheme').value;saveDev();applyTheme()};
 $('dSound').onchange=()=>{DEV.sound=$('dSound').checked;saveDev();beep()};
+$('bgPick').onclick=e=>{const b=e.target.closest('button');if(!b)return;DEV.bg=b.dataset.k;saveDev();applyBg();renderBgPick()};
+$('bgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const img=await createImageBitmap(f),k=Math.min(1,1920/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>1.5e6&&q>.4){q-=.12;d=c.toDataURL('image/jpeg',q)}
+    localStorage.setItem(BGKEY,d);DEV.bg='custom';saveDev();applyBg();renderBgPick();toast("Fon o'rnatildi")}
+  catch(err){toast("Rasmni o'qib bo'lmadi yoki juda katta")}};
 async function tgLink(aId){const w=TG?null:window.open('about:blank','_blank');
   try{const j=await api('/tg/link',{});if(TG){TG.openTelegramLink(j.url);return}
     if(w&&!w.closed)w.location.href=j.url;const a=$(aId);a.href=j.url;a.hidden=false;toast("Botda «Start» tugmasini bosing")}
