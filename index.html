@@ -725,8 +725,8 @@ main>section:not([hidden]){animation:vin .35s cubic-bezier(.2,.8,.2,1)}
   <h2 id="lgTitle" style="margin-top:14px">Kirish</h2>
   <p class="mute" id="lgNote" style="margin:0"></p>
   <div id="lgNameBox"><label for="lgName">Do'kon nomi</label><input id="lgName" placeholder="Masalan: Kansart"></div>
-  <label for="lgLogin">Login</label><input id="lgLogin" autocomplete="username" autocapitalize="off">
-  <label for="lgPass">Parol</label><input id="lgPass" type="password" autocomplete="current-password">
+  <label for="lgLogin">Login</label><input id="lgLogin" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="masalan: admin">
+  <label for="lgPass">Parol</label><div class="row" style="gap:6px"><input id="lgPass" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" style="flex:1"><button type="button" class="b" id="lgEye" aria-label="Parolni ko'rsatish" style="min-width:48px">👁</button></div>
   <p class="zero" id="lgErr" style="min-height:1em;margin:10px 0 0"></p>
   <button class="b p" style="width:100%;margin-top:8px" id="lgBtn">Kirish</button>
 </form></div>
@@ -929,7 +929,8 @@ async function showLogin(msg){$('login').hidden=false;$('lgErr').textContent='';
     $('lgNote').textContent="Birinchi marta: do'kon nomini yozing va o'zingiz uchun login-parol o'ylab toping. Siz do'kon egasi (admin) bo'lasiz."}}
   catch(e){$('lgErr').textContent="Serverga ulanib bo'lmadi. Internetni tekshiring."}
   setTimeout(()=>{try{$(setupMode?'lgName':'lgLogin').focus()}catch(e){}},0)}
-$('lgForm').onsubmit=async e=>{e.preventDefault();const login=$('lgLogin').value.trim(),pass=$('lgPass').value,name=$('lgName').value.trim();
+$('lgEye').onclick=()=>{const p=$('lgPass');p.type=p.type==='password'?'text':'password';$('lgEye').textContent=p.type==='password'?'👁':'🙈'};
+$('lgForm').onsubmit=async e=>{e.preventDefault();const login=$('lgLogin').value.trim().toLowerCase(),pass=$('lgPass').value.trim(),name=$('lgName').value.trim();
   if(!login||!pass){$('lgErr').textContent='Login va parolni kiriting';return}
   $('lgBtn').disabled=true;$('lgErr').textContent='';
   try{const j=await api(setupMode?'/setup':'/login',{login,pass,name:login,initData:tgInit});
@@ -1589,7 +1590,7 @@ const render={home:renderHome,tovar:renderTovar,kirim:renderKirim,tarix:renderTa
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='am'&&m.id!=='paym')m.classList.remove('on')}));
 
 /* ===== ilova: o'rnatish va yangilash ===== */
-const APP_VER='2.2';
+const APP_VER='2.3';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let instEvt=null;
