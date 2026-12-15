@@ -1586,13 +1586,13 @@ function renderSess(){const role=r=>r==='admin'?'egasi':'kassir';
     <td>${esc(s.dev||'Nomaʼlum')}<div class="mute" style="font-size:12px">${esc(s.ip||'')}${s.at?' · kirgan '+new Date(s.at).toLocaleDateString('ru-RU'):''}</div></td>
     <td>${s.seen||s.at?ago(s.seen||s.at):'—'}</td><td class="num">${s.cur?'':`<button class="b r" data-ss="${esc(s.sid||'')}" ${s.sid?'':'disabled'}>Chiqarish</button>`}</td></tr>`);
   const b=(SESS.tg||[]).map(u=>`<tr><td><b>${esc(u.name||u.login)}</b><div class="mute" style="font-size:12px">${esc(u.login)} · ${role(u.role)}</div></td>
-    <td>Telegram (bot va Oyna)</td><td>${u.last?ago(u.last):'—'}</td><td class="num"><button class="b r" data-st="${esc(u.id)}">Telegramni uzish</button></td></tr>`);
+    <td>Telegram (bot va Oyna)</td><td>${u.last?ago(u.last):'—'}</td><td class="num">${ME&&u.id===ME.id?'<span class="mute">siz</span>':`<button class="b r" data-st="${esc(u.id)}">Butunlay chiqarish</button>`}</td></tr>`);
   $('ssList').innerHTML=[...a,...b].join('')||'<tr><td colspan="4" class="mute">Faol seans yo\'q</td></tr>'}
 $('ssRef').onclick=()=>loadSess();
-$('ssAll').onclick=async()=>{if(await ask("Sizdan boshqa barcha qurilmalar chiqarib yuborilsinmi? Ular qayta login-parol bilan kiradi."))loadSess({allOthers:1})};
+$('ssAll').onclick=async()=>{if(await ask("Shu qurilmadan boshqa hamma chiqarib yuborilsinmi (brauzer va Telegram)? Ular qayta login-parol bilan kiradi."))loadSess({allOthers:1})};
 $('ssList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ss&&await ask('Shu qurilma chiqarib yuborilsinmi?'))loadSess({sid:b.dataset.ss});
-  if(b.dataset.st&&await ask("Bu xodimning Telegrami uziladi: bot va Oyna ishlamay qoladi, to qayta login-parol bilan kirmaguncha. Davom etasizmi?"))loadSess({tgOff:b.dataset.st})};$('lgWho').onchange=renderLogins;
+  if(b.dataset.st&&await ask("Bu xodim hamma qurilmadan chiqariladi (brauzer ham, Telegram ham). Qayta kirishi uchun login-parol kerak bo'ladi. Davom etasizmi?"))loadSess({tgOff:b.dataset.st})};$('lgWho').onchange=renderLogins;
 $('sSave').onclick=()=>{const n=(id,d)=>{const v=Math.floor(+$(id).value);return v>=1?v:d};
   D.settings=fixSet({...D.settings,name:$('sName').value.trim()||'Kansart',addr:$('sAddr').value.trim(),phone:$('sPhone').value.trim(),footer:$('sFooter').value.trim(),
     low:Math.max(0,Math.floor(+$('sLow').value)||0),nasDays:n('sNasDays',7),bronDays:n('sBronDays',3),allowNeg:$('sAllowNeg').checked,
@@ -1657,7 +1657,7 @@ const render={home:renderHome,tovar:renderTovar,kirim:renderKirim,tarix:renderTa
 document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='am'&&m.id!=='paym')m.classList.remove('on')}));
 
 /* ===== ilova: o'rnatish va yangilash ===== */
-const APP_VER='2.5';
+const APP_VER='2.6';
 const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let instEvt=null;
@@ -1681,7 +1681,10 @@ $('updBtn').onclick=async()=>{if(!canSW){location.reload();return}const r=await 
   try{await r?.update();await fetch('./',{cache:'no-store'})}catch(e){}setTimeout(()=>{if(!document.querySelector('.updbar'))toast("Sizda eng so'nggi versiya — "+APP_VER)},2500)};
 if(canSW){
   navigator.serviceWorker.register('sw.js').then(r=>{setInterval(()=>r.update().catch(()=>{}),30*60e3)}).catch(()=>{});
-  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='updated')updBar()});
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='updated'){if(performance.now()<15000&&!cart.length)location.reload();else updBar()}});
+  // yangi kesh-xizmat o'rnatilsa (yangi versiya), endigina ochilgan bo'lsa o'zi qayta yuklanadi
+  const hadSW=!!navigator.serviceWorker.controller;let reloaded=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(hadSW&&!reloaded&&performance.now()<15000&&!cart.length){reloaded=true;location.reload()}});
 }
 showInst();
 /* ===== ishga tushirish ===== */

@@ -1,6 +1,6 @@
 // Kansart — sekin internetda ham tez ochilishi uchun kesh.
-// Sahifa keshdan darhol ochiladi, yangi versiya fonda yuklanadi.
-const CACHE = 'kansart-v3';
+// Sahifa: internet bo'lsa doim eng yangi versiya (4 soniya kutadi), bo'lmasa keshdan ochiladi.
+const CACHE = 'kansart-v4';
 const CORE = ['./', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-icon.png'];
 const OK_HOSTS = [self.location.host, 'telegram.org', 'unpkg.com'];
 
@@ -18,16 +18,17 @@ self.addEventListener('fetch', e => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const cached = await cache.match(key);
-    const net = (isPage ? fetch(key.url, { cache: 'no-store', credentials: 'same-origin' }) : fetch(req)).then(async res => {
-      if (res && res.ok) {
-        if (isPage && cached) {
-          const [a, b] = await Promise.all([cached.clone().text(), res.clone().text()]);
-          if (a !== b) for (const c of await self.clients.matchAll()) c.postMessage('updated');
-        }
-        await cache.put(key, res.clone());
-      }
-      return res;
-    }).catch(() => null);
+    const net = (isPage ? fetch(key.url, { cache: 'no-store', credentials: 'same-origin' }) : fetch(req))
+      .then(async res => { if (res && res.ok) await cache.put(key, res.clone()); return res; }).catch(() => null);
+    if (isPage && cached) {  // sahifa: avval tarmoq (4 soniya), sekin bo'lsa kesh
+      const old = await cached.clone().text();
+      const fast = await Promise.race([net, new Promise(r => setTimeout(() => r(null), 4000))]);
+      if (fast && fast.ok) return fast;
+      e.waitUntil(net.then(async res => {  // keshdan ochildi: yangisi kelgach "Yangilash" tugmasi
+        if (res && res.ok && (await res.clone().text()) !== old) for (const c of await self.clients.matchAll()) c.postMessage('updated');
+      }));
+      return cached;
+    }
     if (cached) { e.waitUntil(net); return cached; }
     return (await net) || new Response("Internet yo'q", { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   })());
